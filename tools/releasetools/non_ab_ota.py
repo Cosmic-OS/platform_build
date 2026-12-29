@@ -15,6 +15,7 @@
 import collections
 import logging
 import os
+import time
 import zipfile
 
 import common
@@ -118,6 +119,52 @@ def CopyInstallTools(output_zip):
       output_zip.write(install_source, install_target)
 
 
+# Shown while flashing. Recovery has plain ASCII only, and quotes or
+# backslashes would end up in the edify script.
+COSMIC_BANNER = """
+   .        *                        _.-~=
+                               _.-~==~-'
+        .               _.-~=====~-'    *
+   *              _.-~=======~-'  _.-~
+            _.-~=========~-'_.-~=~-'
+          .~=========~-'.-~=~-'       .
+         ( @@ )==~-'~-'
+          '~~'                *
+     .               .
+
+   #####  ####   ##### ##   ## ##  #####
+  ##     ##  ## ##     ### ### ## ##
+  ##     ##  ##  ####  ## # ## ## ##
+  ##     ##  ##     ## ##   ## ## ##
+   #####  ####  #####  ##   ## ##  #####
+"""
+
+
+def PrintCosmicBanner(script, target_info):
+  """Prints the Cosmic-OS logo and the details of the build."""
+  def CosProp(prop):
+    return target_info._GetRawBuildProp(prop, "product") or ""
+
+  line = " " + "-" * 43
+  date = time.gmtime(int(target_info.GetBuildProp("ro.build.date.utc")))
+  for text in COSMIC_BANNER.split("\n"):
+    script.Print(text or " ")
+  script.Print(line)
+  script.Print("  Cosmic-OS {} {}".format(
+      CosProp("ro.cos.build.version"), CosProp("ro.cos.codename")))
+  script.Print(line)
+  for name, value in (
+      ("Android", target_info.GetBuildProp("ro.build.version.release")),
+      ("Build", target_info.GetBuildProp("ro.build.id")),
+      ("Date", time.strftime("%Y-%m-%d", date)),
+      ("Security patch",
+       target_info.GetBuildProp("ro.build.version.security_patch")),
+      ("Device", target_info.device)):
+    script.Print("  {:<16}{}".format(name, value))
+  script.Print(line)
+  script.Print(" ")
+
+
 def WriteFullOTAPackage(input_zip, output_file):
   target_info = common.BuildInfo(OPTIONS.info_dict, OPTIONS.oem_dicts)
 
@@ -210,6 +257,8 @@ else if get_stage("%(bcb_dev)s") == "3/3" then
 
     # Stage 3/3: Make changes.
     script.Comment("Stage 3/3")
+
+  PrintCosmicBanner(script, target_info)
 
   # Dump fingerprints
   script.Print("Target: {}".format(target_info.fingerprint))
