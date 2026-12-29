@@ -28,7 +28,7 @@ PRODUCT_PACKAGES += \
     SettingsIntelligence \
     frameworks-base-overlays
 
-ifeq ($(LINEAGE_BUILD),)
+ifeq ($(COS_BUILD),)
 PRODUCT_PACKAGES += \
     Browser2 \
     Calendar \
