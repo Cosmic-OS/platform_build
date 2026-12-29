@@ -501,6 +501,11 @@ function _lunch_meat()
     fixup_common_out_dir
 
     set_stuff_for_environment
+    if [[ -z "${ANDROID_QUIET_BUILD:-}" && -n "${COS_BUILD}" ]]; then
+        $(gettop)/vendor/cos/build/tools/cos_banner.sh start \
+            "Cosmic-OS $(_get_build_var_cached COS_NUM_VER) $(_get_build_var_cached COS_CODENAME)" \
+            "${COS_BUILD}" "${TARGET_BUILD_VARIANT}" "$(_get_build_var_cached COS_BUILD_TYPE)"
+    fi
     [[ -n "${ANDROID_QUIET_BUILD:-}" ]] || printconfig
 
     if [[ -z "${ANDROID_QUIET_BUILD}" && -z "${COS_BUILD}" ]]; then
