@@ -15,6 +15,7 @@
 import collections
 import logging
 import os
+import textwrap
 import time
 import zipfile
 
@@ -122,22 +123,26 @@ def CopyInstallTools(output_zip):
 # Shown while flashing. Recovery has plain ASCII only, and quotes or
 # backslashes would end up in the edify script.
 COSMIC_BANNER = """
-   .        *                        _.-~=
-                               _.-~==~-'
-        .               _.-~=====~-'    *
-   *              _.-~=======~-'  _.-~
-            _.-~=========~-'_.-~=~-'
-          .~=========~-'.-~=~-'       .
-         ( @@ )==~-'~-'
-          '~~'                *
-     .               .
-
-   #####  ####   ##### ##   ## ##  #####
-  ##     ##  ## ##     ### ### ## ##
-  ##     ##  ##  ####  ## # ## ## ##
-  ##     ##  ##     ## ##   ## ## ##
-   #####  ####  #####  ##   ## ##  #####
+           .:======:.
+        ==*=+--     --==.         .
+      =*=-               --
+    =**-                   -         *
+   **=
+  **=
+ =@*                            .
+ *@+
+ @@=          C O S M I C
+ @@=
+ @@*                       .--.
+ =@@=                    .@@@@@@.    .
+  *@@=                   (@@@@@@)
+   *@@=                   *@@@@*
+    *@@@=:           .=@=.  ''
+     -*@@@@*==:::==*@@@@*-
+  .    -=@@@@@@@@@@@@@@*+         *
+           -+*******+-
 """
+COSMIC_BANNER_WIDTH = 42
 
 
 def PrintCosmicBanner(script, target_info):
@@ -145,13 +150,23 @@ def PrintCosmicBanner(script, target_info):
   def CosProp(prop):
     return target_info._GetRawBuildProp(prop, "product") or ""
 
-  line = " " + "-" * 43
+  # Recovery takes the spaces away that a line starts with, so that every line
+  # has to start with the frame.
+  def Row(text=""):
+    script.Print("|{:<{}}|".format(text, COSMIC_BANNER_WIDTH))
+
+  line = "+" + "-" * COSMIC_BANNER_WIDTH + "+"
   date = time.gmtime(int(target_info.GetBuildProp("ro.build.date.utc")))
-  for text in COSMIC_BANNER.split("\n"):
-    script.Print(text or " ")
+  script.Print(" ")
   script.Print(line)
-  script.Print("  Cosmic-OS {} {}".format(
-      CosProp("ro.cos.build.version"), CosProp("ro.cos.codename")))
+  Row()
+  for text in COSMIC_BANNER.strip("\n").split("\n"):
+    Row("  " + text)
+  Row()
+  script.Print(line)
+  Row("Cosmic-OS {} {}".format(
+      CosProp("ro.cos.build.version"),
+      CosProp("ro.cos.codename")).center(COSMIC_BANNER_WIDTH))
   script.Print(line)
   for name, value in (
       ("Android", target_info.GetBuildProp("ro.build.version.release")),
@@ -159,8 +174,10 @@ def PrintCosmicBanner(script, target_info):
       ("Date", time.strftime("%Y-%m-%d", date)),
       ("Security patch",
        target_info.GetBuildProp("ro.build.version.security_patch")),
-      ("Device", target_info.device)):
-    script.Print("  {:<16}{}".format(name, value))
+      ("Device", target_info.device.replace(",", ", "))):
+    for text in textwrap.wrap(value, COSMIC_BANNER_WIDTH - 20) or [""]:
+      Row("  {:<16}{}".format(name, text))
+      name = ""
   script.Print(line)
   script.Print(" ")
 
